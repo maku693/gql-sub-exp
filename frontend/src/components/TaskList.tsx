@@ -1,0 +1,137 @@
+"use client";
+import { Button, Flex, Separator, Text } from "@radix-ui/themes";
+import { CombinedError, useQuery } from "@urql/next";
+import { Fragment, useState, useTransition } from "react";
+
+import { graphql } from "@/gql";
+import { Task } from "@/gql/graphql";
+
+import { TaskListItem } from "./TaskListItem";
+import { UpdateTaskTitleModal } from "./UpdateTaskTitleModal";
+
+const query = graphql(`
+  query TaskList_tasks(
+    $first: Int
+    $after: String
+    $last: Int
+    $before: String
+  ) {
+    tasks(first: $first, after: $after, last: $last, before: $before) {
+      edges {
+        node {
+          id
+          title
+          done
+        }
+      }
+      pageInfo {
+        startCursor
+        endCursor
+        hasNextPage
+      }
+    }
+  }
+`);
+
+export const TaskList = () => {
+  const [loading, startTransition] = useTransition();
+  const [afterCursor, setAfterCursor] = useState<string | null>(null);
+  const [{ data, error }, reexecuteQuery] = useQuery({
+    query,
+    variables: { first: 5, after: afterCursor },
+  });
+  const [beforeCursor, setBeforeCursor] = useState<string | null>(null);
+  useQuery({
+    query,
+    variables: { last: 5, before: beforeCursor },
+    pause: !beforeCursor,
+  });
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+
+  const handleClickRetry = () => {
+    reexecuteQuery();
+  };
+  const handleClickLoadMore = () => {
+    const endCursor = data?.tasks.pageInfo.endCursor;
+    if (!endCursor) return;
+    startTransition(() => {
+      setAfterCursor(endCursor);
+    });
+  };
+  const handleClickLoadNewTasks = () => {
+    const startCursor = data?.tasks.pageInfo.startCursor;
+    if (!startCursor) return;
+    startTransition(() => {
+      setBeforeCursor(startCursor);
+    });
+  };
+  const handleFinishUpdate = () => {
+    setEditingTask(null);
+  };
+  return (
+    <>
+      <Flex direction="column" gap="2">
+        <Button
+          variant="outline"
+          onClick={handleClickLoadNewTasks}
+          loading={loading}
+        >
+          Load New Tasks
+        </Button>
+        {data?.tasks.edges?.map((edge) => {
+          const node = edge?.node;
+          if (!node) return null;
+
+          const handleClickEditTitle = () => {
+            setEditingTask(node);
+          };
+          const handleClickDelete = () => {
+            alert("not implemented");
+          };
+          return (
+            <Fragment key={node.id}>
+              <TaskListItem
+                task={node}
+                onClickEditTitle={handleClickEditTitle}
+                onClickDelete={handleClickDelete}
+              />
+              <Separator size="4" />
+            </Fragment>
+          );
+        })}
+        {error && (
+          <ErrorRetryListItem error={error} onClick={handleClickRetry} />
+        )}
+        {data?.tasks.pageInfo.hasNextPage && (
+          <Button
+            variant="outline"
+            onClick={handleClickLoadMore}
+            loading={loading}
+          >
+            Load More
+          </Button>
+        )}
+      </Flex>
+      <UpdateTaskTitleModal
+        task={editingTask}
+        onFinishUpdate={handleFinishUpdate}
+      />
+    </>
+  );
+};
+
+type ErrorRetryListItemProps = {
+  error: CombinedError;
+  onClick: () => void;
+};
+
+const ErrorRetryListItem = ({ error, onClick }: ErrorRetryListItemProps) => {
+  return (
+    <Flex gap="2" direction="column" align="center">
+      <Text color="red">{error.message}</Text>
+      <Button color="red" variant="outline" onClick={onClick}>
+        Retry
+      </Button>
+    </Flex>
+  );
+};

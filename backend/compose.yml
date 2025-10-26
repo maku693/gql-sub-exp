@@ -1,0 +1,26 @@
+name: gql-sub-backend-dependencies
+
+services:
+  mysql:
+    image: mysql:9
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: gql_sub
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "60", "1"] # enable RDB persistence
+    volumes:
+      - redis_data:/data
+
+volumes:
+  mysql_data:
+  redis_data:

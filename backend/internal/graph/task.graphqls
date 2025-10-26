@@ -1,0 +1,47 @@
+extend type Query {
+  tasks(first: Int, after: String, last: Int, before: String): TaskConnection!
+}
+
+type Task implements Node {
+  id: ID!
+  title: String!
+  done: Boolean!
+}
+
+type TaskConnection {
+  pageInfo: PageInfo!
+  edges: [TaskEdge]
+}
+
+type TaskEdge {
+  node: Task
+  cursor: String!
+}
+
+extend type Mutation {
+  createTask(input: CreateTaskInput!): CreateTaskPayload!
+  updateTask(input: UpdateTaskInput!): UpdateTaskPayload!
+}
+
+input CreateTaskInput {
+  title: String!
+}
+
+type CreateTaskPayload {
+  task: Task!
+}
+
+input UpdateTaskInput {
+  id: ID!
+  title: String
+  done: Boolean
+}
+
+type UpdateTaskPayload {
+  task: Task!
+}
+
+extend type Subscription {
+  taskCreated: Task!
+  taskUpdated: Task!
+}

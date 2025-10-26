@@ -1,0 +1,11 @@
+:root,
+:global(.light),
+:global(.light-theme) {
+  --toggle-theme-sun-icon-display: block;
+  --toggle-theme-moon-icon-display: none;
+}
+:global(.dark),
+:global(.dark-theme) {
+  --toggle-theme-sun-icon-display: none;
+  --toggle-theme-moon-icon-display: block;
+}
