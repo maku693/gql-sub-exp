@@ -1,13 +1,13 @@
 package entity
 
-type TaskID string
+import (
+	"github.com/google/uuid"
+)
 
-func NewTaskIDFromCursorString(cursor *string) *TaskID {
-	return (*TaskID)(cursor)
-}
+type TaskID struct{ uuid.UUID }
 
-func (id TaskID) CursorString() string {
-	return string(id)
+func NewTaskID(id uuid.UUID) TaskID {
+	return TaskID{UUID: id}
 }
 
 type Task struct {
@@ -17,11 +17,11 @@ type Task struct {
 }
 
 func NewTask(
-	id TaskID,
+	id uuid.UUID,
 	title string,
 ) *Task {
 	return &Task{
-		ID:    id,
+		ID:    TaskID{UUID: id},
 		Title: title,
 		Done:  false,
 	}

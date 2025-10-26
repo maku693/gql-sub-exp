@@ -29,7 +29,7 @@ func (r *mutationResolver) CreateTask(ctx context.Context, input model.CreateTas
 // UpdateTask is the resolver for the updateTask field.
 func (r *mutationResolver) UpdateTask(ctx context.Context, input model.UpdateTaskInput) (*model.UpdateTaskPayload, error) {
 	task, err := r.usecases.UpdateTask(ctx, &usecase.UpdateTaskInput{
-		ID:    entity.TaskID(input.ID.RawID),
+		ID:    entity.NewTaskID(input.ID.RawID),
 		Title: input.Title,
 		Done:  input.Done,
 	})
@@ -43,15 +43,23 @@ func (r *mutationResolver) UpdateTask(ctx context.Context, input model.UpdateTas
 
 // Tasks is the resolver for the tasks field.
 func (r *queryResolver) Tasks(ctx context.Context, first *int, after *string, last *int, before *string) (*model.Connection[*model.Task], error) {
-	tasks, err := r.repositories.TaskRepository.ListTasks(ctx, first, entity.NewTaskIDFromCursorString(after), last, entity.NewTaskIDFromCursorString(before))
+	afterID, err := model.NewUUIDFromCursorString(after)
+	if err != nil {
+		return nil, err
+	}
+	beforeID, err := model.NewUUIDFromCursorString(before)
+	if err != nil {
+		return nil, err
+	}
+	tasks, err := r.repositories.TaskRepository.ListTasks(ctx, first, entity.NewTaskID(afterID), last, entity.NewTaskID(beforeID))
 	if err != nil {
 		return nil, err
 	}
 	edges := make([]*model.TaskEdge, len(tasks.Entities))
-	for i, entity := range tasks.Entities {
+	for i, e := range tasks.Entities {
 		edges[i] = &model.TaskEdge{
-			Cursor: entity.ID.CursorString(),
-			Node:   model.NewTaskFromEntity(entity),
+			Cursor: model.UUIDToCursorString(e.ID.UUID),
+			Node:   model.NewTaskFromEntity(e),
 		}
 	}
 	return &model.TaskConnection{

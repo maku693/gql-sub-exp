@@ -5,6 +5,7 @@ import (
 	"testing/synctest"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
 	"github.com/maku693/gql-sub/backend/internal/entity"
 	"github.com/maku693/gql-sub/backend/internal/repository/repository_mock"
 	"go.uber.org/mock/gomock"
@@ -16,8 +17,9 @@ func TestUpdateTaskUseCase(t *testing.T) {
 		taskRepository := repository_mock.NewMockTaskRepository(ctrl)
 		taskPubSubRepository := repository_mock.NewMockTaskPubSubRepository(ctrl)
 
+		existingTaskID := entity.NewTaskID(uuid.New())
 		existingTask := &entity.Task{
-			ID:    "task-1",
+			ID:    existingTaskID,
 			Title: "Old Title",
 			Done:  false,
 		}
@@ -25,7 +27,7 @@ func TestUpdateTaskUseCase(t *testing.T) {
 		updatedDone := true
 
 		taskRepository.EXPECT().
-			GetTaskByID(gomock.Any(), entity.TaskID("task-1")).
+			GetTaskByID(gomock.Any(), existingTaskID).
 			Return(existingTask, nil)
 		taskRepository.EXPECT().
 			UpdateTask(gomock.Any(), gomock.AssignableToTypeOf(&entity.Task{})).
@@ -39,7 +41,7 @@ func TestUpdateTaskUseCase(t *testing.T) {
 			taskPubSubRepository,
 		)
 		task, err := updateTaskUseCase(t.Context(), &UpdateTaskInput{
-			ID:    "task-1",
+			ID:    existingTaskID,
 			Title: &updatedTitle,
 			Done:  &updatedDone,
 		})
@@ -47,7 +49,7 @@ func TestUpdateTaskUseCase(t *testing.T) {
 			t.Errorf("unexpected error: %v", err)
 		}
 		wantUpdatedTask := &entity.Task{
-			ID:    "task-1",
+			ID:    existingTaskID,
 			Title: "New Title",
 			Done:  true,
 		}

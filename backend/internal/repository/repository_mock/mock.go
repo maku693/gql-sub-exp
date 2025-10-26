@@ -71,7 +71,7 @@ func (mr *MockTaskRepositoryMockRecorder) GetTaskByID(ctx, id any) *gomock.Call 
 }
 
 // ListTasks mocks base method.
-func (m *MockTaskRepository) ListTasks(ctx context.Context, first *int, after *entity.TaskID, last *int, before *entity.TaskID) (*entity.Page[*entity.Task], error) {
+func (m *MockTaskRepository) ListTasks(ctx context.Context, first *int, after entity.TaskID, last *int, before entity.TaskID) (*entity.Page[*entity.Task], error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ListTasks", ctx, first, after, last, before)
 	ret0, _ := ret[0].(*entity.Page[*entity.Task])

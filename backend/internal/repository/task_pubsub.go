@@ -3,7 +3,9 @@ package repository
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
+	"github.com/google/uuid"
 	"github.com/maku693/gql-sub/backend/internal/entity"
 	"github.com/redis/go-redis/v9"
 )
@@ -22,7 +24,7 @@ func NewTaskPubSubRepository(rdb *redis.Client) TaskPubSubRepository {
 }
 
 func (r *taskPubSubRepository) PublishCreatedTask(ctx context.Context, task *entity.Task) error {
-	if err := r.rdb.Publish(ctx, taskCreatedChannel, string(task.ID)).Err(); err != nil {
+	if err := r.rdb.Publish(ctx, taskCreatedChannel, task.ID.UUID.String()).Err(); err != nil {
 		return fmt.Errorf("failed to publish created task: %w", err)
 	}
 	return nil
@@ -42,7 +44,12 @@ func (r *taskPubSubRepository) SubscribeToCreatedTaskID(ctx context.Context) <-c
 				if !ok {
 					return
 				}
-				ch <- entity.TaskID(msg.Payload)
+				id, err := uuid.Parse(msg.Payload)
+				if err != nil {
+					slog.Error("failed to parse task ID", slog.Any("err", err), slog.Any("msg", msg))
+					continue
+				}
+				ch <- entity.NewTaskID(id)
 			}
 		}
 	}()
@@ -50,7 +57,7 @@ func (r *taskPubSubRepository) SubscribeToCreatedTaskID(ctx context.Context) <-c
 }
 
 func (r *taskPubSubRepository) PublishUpdatedTask(ctx context.Context, task *entity.Task) error {
-	if err := r.rdb.Publish(ctx, taskUpdatedChannel, string(task.ID)).Err(); err != nil {
+	if err := r.rdb.Publish(ctx, taskUpdatedChannel, task.ID.UUID.String()).Err(); err != nil {
 		return fmt.Errorf("failed to publish updated task: %w", err)
 	}
 	return nil
@@ -70,7 +77,12 @@ func (r *taskPubSubRepository) SubscribeToUpdatedTaskID(ctx context.Context) <-c
 				if !ok {
 					return
 				}
-				ch <- entity.TaskID(msg.Payload)
+				id, err := uuid.Parse(msg.Payload)
+				if err != nil {
+					slog.Error("failed to parse task ID", slog.Any("err", err), slog.Any("msg", msg))
+					continue
+				}
+				ch <- entity.NewTaskID(id)
 			}
 		}
 	}()

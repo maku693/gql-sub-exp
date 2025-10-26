@@ -5,6 +5,7 @@ import (
 	"testing/synctest"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
 	"github.com/maku693/gql-sub/backend/internal/entity"
 	"github.com/maku693/gql-sub/backend/internal/repository/repository_mock"
 	"go.uber.org/mock/gomock"
@@ -16,7 +17,8 @@ func TestCreateTaskUseCase(t *testing.T) {
 		taskRepository := repository_mock.NewMockTaskRepository(ctrl)
 		taskPubSubRepository := repository_mock.NewMockTaskPubSubRepository(ctrl)
 
-		wantNewTask := entity.NewTask("task-1", "Test Task")
+		newTaskID := uuid.New()
+		wantNewTask := entity.NewTask(newTaskID, "Test Task")
 		taskRepository.EXPECT().
 			CreateTask(gomock.Any(), wantNewTask).
 			Return(nil)
@@ -27,9 +29,7 @@ func TestCreateTaskUseCase(t *testing.T) {
 		createTaskUseCase := NewCreateTaskUseCase(
 			taskRepository,
 			taskPubSubRepository,
-			func() (entity.TaskID, error) {
-				return "task-1", nil
-			},
+			func() (uuid.UUID, error) { return newTaskID, nil },
 		)
 		task, err := createTaskUseCase(t.Context(), &CreateTaskInput{
 			Title: "Test Task",

@@ -12,7 +12,7 @@ import (
 
 type TaskRepository interface {
 	CreateTask(ctx context.Context, task *entity.Task) error
-	ListTasks(ctx context.Context, first *int, after *entity.TaskID, last *int, before *entity.TaskID) (*entity.Page[*entity.Task], error)
+	ListTasks(ctx context.Context, first *int, after entity.TaskID, last *int, before entity.TaskID) (*entity.Page[*entity.Task], error)
 	GetTaskByID(ctx context.Context, id entity.TaskID) (*entity.Task, error)
 	UpdateTask(ctx context.Context, task *entity.Task) error
 }

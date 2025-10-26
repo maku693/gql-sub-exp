@@ -5,7 +5,3 @@ type Page[T any] struct {
 	HasNext     bool
 	HasPrevious bool
 }
-
-type Cursor interface {
-	CursorString() string
-}

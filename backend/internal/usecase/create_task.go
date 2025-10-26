@@ -16,10 +16,10 @@ type CreateTaskInput struct {
 func NewCreateTaskUseCase(
 	taskRepository repository.TaskRepository,
 	taskPubSubRepository repository.TaskPubSubRepository,
-	newTaskID newIDUseCase[entity.TaskID],
+	newUUID newUUIDUseCase,
 ) CreateTaskUseCase {
 	return func(ctx context.Context, input *CreateTaskInput) (*entity.Task, error) {
-		id, err := newTaskID()
+		id, err := newUUID()
 		if err != nil {
 			return nil, err
 		}
