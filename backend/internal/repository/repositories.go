@@ -15,6 +15,7 @@ type TaskRepository interface {
 	ListTasks(ctx context.Context, first *int, after entity.TaskID, last *int, before entity.TaskID) (*entity.Page[*entity.Task], error)
 	GetTaskByID(ctx context.Context, id entity.TaskID) (*entity.Task, error)
 	UpdateTask(ctx context.Context, task *entity.Task) error
+	DeleteTask(ctx context.Context, id entity.TaskID) error
 }
 
 type TaskPubSubRepository interface {
@@ -33,6 +34,7 @@ func NewRepositories(
 	config *RepositoryConfig,
 ) *Repositories {
 	db := sqlx.MustConnect("mysql", config.DatabaseDSN)
+	// TODO: set connection pool settings
 	rdb := redis.NewClient(&redis.Options{Addr: config.RedisAddr})
 	if err := rdb.Ping(context.Background()).Err(); err != nil {
 		panic(err)

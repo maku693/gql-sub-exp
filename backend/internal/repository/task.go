@@ -110,3 +110,12 @@ func (r *taskRepository) UpdateTask(ctx context.Context, task *entity.Task) erro
 	}
 	return nil
 }
+
+func (r *taskRepository) DeleteTask(ctx context.Context, id entity.TaskID) error {
+	db := taskStruct.DeleteFrom(tableTask)
+	query, args := db.Where(db.EQ("id", id.UUID)).Build()
+	if _, err := r.db.ExecContext(ctx, query, args...); err != nil {
+		return fmt.Errorf("failed to delete task: %w", err)
+	}
+	return nil
+}

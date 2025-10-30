@@ -21,6 +21,7 @@ type TaskEdge {
 extend type Mutation {
   createTask(input: CreateTaskInput!): CreateTaskPayload!
   updateTask(input: UpdateTaskInput!): UpdateTaskPayload!
+  deleteTask(input: DeleteTaskInput!): DeleteTaskPayload!
 }
 
 input CreateTaskInput {
@@ -41,7 +42,16 @@ type UpdateTaskPayload {
   task: Task!
 }
 
+input DeleteTaskInput {
+  id: ID!
+}
+
+type DeleteTaskPayload {
+  deletedTaskID: ID!
+}
+
 extend type Subscription {
   taskCreated: Task!
   taskUpdated: Task!
+  taskDeleted: ID!
 }

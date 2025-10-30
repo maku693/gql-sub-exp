@@ -15,6 +15,14 @@ type CreateTaskPayload struct {
 	Task *Task `json:"task"`
 }
 
+type DeleteTaskInput struct {
+	ID ID `json:"id"`
+}
+
+type DeleteTaskPayload struct {
+	DeletedTaskID ID `json:"deletedTaskID"`
+}
+
 type PageInfo struct {
 	HasNextPage     bool    `json:"hasNextPage"`
 	HasPreviousPage bool    `json:"hasPreviousPage"`

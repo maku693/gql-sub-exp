@@ -6,6 +6,7 @@ package graph
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"github.com/maku693/gql-sub/backend/internal/entity"
@@ -38,6 +39,19 @@ func (r *mutationResolver) UpdateTask(ctx context.Context, input model.UpdateTas
 	}
 	return &model.UpdateTaskPayload{
 		Task: model.NewTaskFromEntity(task),
+	}, nil
+}
+
+// DeleteTask is the resolver for the deleteTask field.
+func (r *mutationResolver) DeleteTask(ctx context.Context, input model.DeleteTaskInput) (*model.DeleteTaskPayload, error) {
+	deletedID, err := r.usecases.DeleteTask(ctx, &usecase.DeleteTaskInput{
+		ID: entity.NewTaskID(input.ID.RawID),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &model.DeleteTaskPayload{
+		DeletedTaskID: model.NewIDFromEntity(deletedID),
 	}, nil
 }
 
@@ -117,6 +131,11 @@ func (r *subscriptionResolver) TaskUpdated(ctx context.Context) (<-chan *model.T
 		}
 	}()
 	return ch, nil
+}
+
+// TaskDeleted is the resolver for the taskDeleted field.
+func (r *subscriptionResolver) TaskDeleted(ctx context.Context) (<-chan *model.ID, error) {
+	panic(fmt.Errorf("not implemented: TaskDeleted - taskDeleted"))
 }
 
 // Mutation returns MutationResolver implementation.

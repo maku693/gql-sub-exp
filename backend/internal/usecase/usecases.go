@@ -13,10 +13,12 @@ type newUUIDUseCase func() (uuid.UUID, error)
 
 type CreateTaskUseCase func(ctx context.Context, input *CreateTaskInput) (*entity.Task, error)
 type UpdateTaskUseCase func(ctx context.Context, input *UpdateTaskInput) (*entity.Task, error)
+type DeleteTaskUseCase func(ctx context.Context, input *DeleteTaskInput) (entity.TaskID, error)
 
 type UseCases struct {
 	CreateTask CreateTaskUseCase
 	UpdateTask UpdateTaskUseCase
+	DeleteTask DeleteTaskUseCase
 }
 
 func NewUseCases(repositories *repository.Repositories) *UseCases {
@@ -27,6 +29,10 @@ func NewUseCases(repositories *repository.Repositories) *UseCases {
 			defaultNewUUIDUseCase,
 		),
 		UpdateTask: NewUpdateTaskUseCase(
+			repositories.TaskRepository,
+			repositories.TaskPubSubRepository,
+		),
+		DeleteTask: NewDeleteTaskUseCase(
 			repositories.TaskRepository,
 			repositories.TaskPubSubRepository,
 		),
