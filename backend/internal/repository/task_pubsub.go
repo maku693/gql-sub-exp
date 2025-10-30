@@ -13,6 +13,7 @@ import (
 const (
 	taskCreatedChannel = "taskCreated"
 	taskUpdatedChannel = "taskUpdated"
+	taskDeletedChannel = "taskDeleted"
 )
 
 type taskPubSubRepository struct {
@@ -66,6 +67,39 @@ func (r *taskPubSubRepository) PublishUpdatedTask(ctx context.Context, task *ent
 func (r *taskPubSubRepository) SubscribeToUpdatedTaskID(ctx context.Context) <-chan entity.TaskID {
 	ch := make(chan entity.TaskID)
 	rec := r.rdb.Subscribe(ctx, taskUpdatedChannel)
+	go func() {
+		defer close(ch)
+		defer rec.Close()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case msg, ok := <-rec.Channel():
+				if !ok {
+					return
+				}
+				id, err := uuid.Parse(msg.Payload)
+				if err != nil {
+					slog.Error("failed to parse task ID", slog.Any("err", err), slog.Any("msg", msg))
+					continue
+				}
+				ch <- entity.NewTaskID(id)
+			}
+		}
+	}()
+	return ch
+}
+
+func (r *taskPubSubRepository) PublishDeletedTask(ctx context.Context, taskID entity.TaskID) error {
+	if err := r.rdb.Publish(ctx, taskDeletedChannel, taskID.UUID.String()).Err(); err != nil {
+		return fmt.Errorf("failed to publish deleted task: %w", err)
+	}
+	return nil
+}
+
+func (r *taskPubSubRepository) SubscribeToDeletedTaskID(ctx context.Context) <-chan entity.TaskID {
+	ch := make(chan entity.TaskID)
+	rec := r.rdb.Subscribe(ctx, taskDeletedChannel)
 	go func() {
 		defer close(ch)
 		defer rec.Close()

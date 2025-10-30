@@ -23,6 +23,8 @@ type TaskPubSubRepository interface {
 	SubscribeToCreatedTaskID(ctx context.Context) <-chan entity.TaskID
 	PublishUpdatedTask(ctx context.Context, task *entity.Task) error
 	SubscribeToUpdatedTaskID(ctx context.Context) <-chan entity.TaskID
+	PublishDeletedTask(ctx context.Context, taskID entity.TaskID) error
+	SubscribeToDeletedTaskID(ctx context.Context) <-chan entity.TaskID
 }
 
 type Repositories struct {

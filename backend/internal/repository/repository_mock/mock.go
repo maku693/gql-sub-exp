@@ -151,6 +151,20 @@ func (mr *MockTaskPubSubRepositoryMockRecorder) PublishCreatedTask(ctx, task any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublishCreatedTask", reflect.TypeOf((*MockTaskPubSubRepository)(nil).PublishCreatedTask), ctx, task)
 }
 
+// PublishDeletedTask mocks base method.
+func (m *MockTaskPubSubRepository) PublishDeletedTask(ctx context.Context, taskID entity.TaskID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublishDeletedTask", ctx, taskID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PublishDeletedTask indicates an expected call of PublishDeletedTask.
+func (mr *MockTaskPubSubRepositoryMockRecorder) PublishDeletedTask(ctx, taskID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublishDeletedTask", reflect.TypeOf((*MockTaskPubSubRepository)(nil).PublishDeletedTask), ctx, taskID)
+}
+
 // PublishUpdatedTask mocks base method.
 func (m *MockTaskPubSubRepository) PublishUpdatedTask(ctx context.Context, task *entity.Task) error {
 	m.ctrl.T.Helper()
@@ -177,6 +191,20 @@ func (m *MockTaskPubSubRepository) SubscribeToCreatedTaskID(ctx context.Context)
 func (mr *MockTaskPubSubRepositoryMockRecorder) SubscribeToCreatedTaskID(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubscribeToCreatedTaskID", reflect.TypeOf((*MockTaskPubSubRepository)(nil).SubscribeToCreatedTaskID), ctx)
+}
+
+// SubscribeToDeletedTaskID mocks base method.
+func (m *MockTaskPubSubRepository) SubscribeToDeletedTaskID(ctx context.Context) <-chan entity.TaskID {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SubscribeToDeletedTaskID", ctx)
+	ret0, _ := ret[0].(<-chan entity.TaskID)
+	return ret0
+}
+
+// SubscribeToDeletedTaskID indicates an expected call of SubscribeToDeletedTaskID.
+func (mr *MockTaskPubSubRepositoryMockRecorder) SubscribeToDeletedTaskID(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubscribeToDeletedTaskID", reflect.TypeOf((*MockTaskPubSubRepository)(nil).SubscribeToDeletedTaskID), ctx)
 }
 
 // SubscribeToUpdatedTaskID mocks base method.

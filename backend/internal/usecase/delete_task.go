@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/google/uuid"
 	"github.com/maku693/gql-sub/backend/internal/entity"
@@ -20,7 +21,11 @@ func NewDeleteTaskUseCase(
 		if err := taskRepository.DeleteTask(ctx, input.ID); err != nil {
 			return entity.NewTaskID(uuid.Nil), err
 		}
-		// TODO: Publish task deleted event
+		go func() {
+			if err := taskPubSubRepository.PublishDeletedTask(context.WithoutCancel(ctx), input.ID); err != nil {
+				slog.Error("failed to publish deleted task", slog.Any("err", err), slog.Any("taskID", input.ID))
+			}
+		}()
 		return input.ID, nil
 	}
 }

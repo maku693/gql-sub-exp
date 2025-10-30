@@ -6,7 +6,6 @@ package graph
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 
 	"github.com/maku693/gql-sub/backend/internal/entity"
@@ -135,7 +134,24 @@ func (r *subscriptionResolver) TaskUpdated(ctx context.Context) (<-chan *model.T
 
 // TaskDeleted is the resolver for the taskDeleted field.
 func (r *subscriptionResolver) TaskDeleted(ctx context.Context) (<-chan *model.ID, error) {
-	panic(fmt.Errorf("not implemented: TaskDeleted - taskDeleted"))
+	ch := make(chan *model.ID)
+	subChan := r.repositories.TaskPubSubRepository.SubscribeToDeletedTaskID(ctx)
+	go func() {
+		defer close(ch)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case taskID, ok := <-subChan:
+				if !ok {
+					return
+				}
+				id := model.NewIDFromEntity(taskID)
+				ch <- &id
+			}
+		}
+	}()
+	return ch, nil
 }
 
 // Mutation returns MutationResolver implementation.
