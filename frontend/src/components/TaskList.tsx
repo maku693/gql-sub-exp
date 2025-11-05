@@ -1,6 +1,6 @@
 "use client";
 import { Button, Flex, Separator, Text } from "@radix-ui/themes";
-import { CombinedError, useQuery } from "@urql/next";
+import { CombinedError, useMutation, useQuery } from "@urql/next";
 import { Fragment, useState, useTransition } from "react";
 
 import { graphql } from "@/gql";
@@ -33,6 +33,14 @@ const query = graphql(`
   }
 `);
 
+const deleteTaskMutation = graphql(`
+  mutation TaskList_deleteTask($id: ID!) {
+    deleteTask(input: { id: $id }) {
+      deletedTaskID
+    }
+  }
+`);
+
 export const TaskList = () => {
   const [loading, startTransition] = useTransition();
   const [afterCursor, setAfterCursor] = useState<string | null>(null);
@@ -47,6 +55,7 @@ export const TaskList = () => {
     pause: !beforeCursor,
   });
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [, deleteTask] = useMutation(deleteTaskMutation);
 
   const handleClickRetry = () => {
     reexecuteQuery();
@@ -86,7 +95,7 @@ export const TaskList = () => {
             setEditingTask(node);
           };
           const handleClickDelete = () => {
-            alert("not implemented");
+            deleteTask({ id: node.id });
           };
           return (
             <Fragment key={node.id}>
