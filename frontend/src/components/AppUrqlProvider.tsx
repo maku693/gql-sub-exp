@@ -43,6 +43,19 @@ export const AppUrqlProvider = ({ children }: PropsWithChildren) => {
                 cache.invalidate({ __typename: "Task", id: deletedId });
               },
             },
+            Subscription: {
+              taskDeleted: (
+                result: { taskDeleted: string },
+                _args,
+                cache,
+                _info
+              ) => {
+                cache.invalidate({
+                  __typename: "Task",
+                  id: result.taskDeleted,
+                });
+              },
+            },
           },
         }),
         ssr,

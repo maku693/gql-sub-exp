@@ -1,6 +1,11 @@
 "use client";
 import { Button, Flex, Separator, Text } from "@radix-ui/themes";
-import { CombinedError, useMutation, useQuery } from "@urql/next";
+import {
+  CombinedError,
+  useMutation,
+  useQuery,
+  useSubscription,
+} from "@urql/next";
 import { Fragment, useState, useTransition } from "react";
 
 import { graphql } from "@/gql";
@@ -41,6 +46,32 @@ const deleteTaskMutation = graphql(`
   }
 `);
 
+const taskCreatedSubscription = graphql(`
+  subscription TaskList_taskCreated {
+    taskCreated {
+      id
+      title
+      done
+    }
+  }
+`);
+
+const taskUpdatedSubscription = graphql(`
+  subscription TaskList_taskUpdated {
+    taskUpdated {
+      id
+      title
+      done
+    }
+  }
+`);
+
+const taskDeletedSubscription = graphql(`
+  subscription TaskList_taskDeleted {
+    taskDeleted
+  }
+`);
+
 export const TaskList = () => {
   const [loading, startTransition] = useTransition();
   const [afterCursor, setAfterCursor] = useState<string | null>(null);
@@ -48,12 +79,12 @@ export const TaskList = () => {
     query,
     variables: { first: 5, after: afterCursor },
   });
-  const [beforeCursor, setBeforeCursor] = useState<string | null>(null);
-  useQuery({
+  const [, executeFetchNewTasksQuery] = useQuery({
     query,
-    variables: { last: 5, before: beforeCursor },
-    pause: !beforeCursor,
+    variables: { last: 5, before: data?.tasks.pageInfo.startCursor ?? null },
+    pause: true,
   });
+
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [, deleteTask] = useMutation(deleteTaskMutation);
 
@@ -68,15 +99,22 @@ export const TaskList = () => {
     });
   };
   const handleClickLoadNewTasks = () => {
-    const startCursor = data?.tasks.pageInfo.startCursor;
-    if (!startCursor) return;
-    startTransition(() => {
-      setBeforeCursor(startCursor);
+    executeFetchNewTasksQuery({
+      requestPolicy: "network-only",
     });
   };
   const handleFinishUpdate = () => {
     setEditingTask(null);
   };
+
+  useSubscription({ query: taskCreatedSubscription }, () => {
+    executeFetchNewTasksQuery({
+      requestPolicy: "network-only",
+    });
+  });
+  useSubscription({ query: taskUpdatedSubscription });
+  useSubscription({ query: taskDeletedSubscription });
+
   return (
     <>
       <Flex direction="column" gap="2">
