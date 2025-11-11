@@ -45,7 +45,9 @@ func main() {
 	cors := cors.New(cors.Options{
 		AllowedOrigins: config.AllowedOrigins,
 	})
-	http.Handle("/graphql", cors.Handler(graph.NewQueryHandler(&config.QueryHandlerConfig, repositories, usecases)))
+	http.Handle("/graphql", cors.Handler(
+		graph.NewQueryHandler(&config.QueryHandlerConfig, repositories, usecases),
+	))
 	if config.EnableGraphQLPlayground {
 		http.Handle("/{$}", playground.Handler("GraphQL playground", "/graphql"))
 	}
