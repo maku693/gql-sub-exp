@@ -38,7 +38,7 @@ export const TaskListItem = ({
     <Flex align="center">
       <Flex align="center" flexGrow="1" gap="2">
         <Checkbox
-          defaultChecked={task.done}
+          checked={task.done}
           disabled={fetching}
           onCheckedChange={(checked) => {
             updateTask({ id: task.id, done: checked === true });
