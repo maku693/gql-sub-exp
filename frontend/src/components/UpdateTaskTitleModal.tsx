@@ -4,30 +4,36 @@ import { Button, Dialog, Flex, TextField } from "@radix-ui/themes";
 import { useMutation } from "@urql/next";
 import { useActionState } from "react";
 
-import { graphql } from "@/gql";
-import { Task } from "@/gql/graphql";
+import { FragmentType, graphql, useFragment } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
+
+export const UpdateTaskTitleModalTaskFragment = graphql(`
+  fragment UpdateTaskTitleModal_task on Task {
+    id
+    title
+  }
+`);
 
 const mutation = graphql(`
   mutation UpdateTaskTitleModal_updateTask($id: ID!, $title: String!) {
     updateTask(input: { id: $id, title: $title }) {
       task {
-        id
-        title
+        ...UpdateTaskTitleModal_task
       }
     }
   }
 `);
 
 type UpdateTaskTitleModalProps = {
-  task: Task | null;
+  task: FragmentType<typeof UpdateTaskTitleModalTaskFragment> | null;
   onFinishUpdate: () => void;
 };
 
 export const UpdateTaskTitleModal = ({
-  task,
   onFinishUpdate,
+  ...props
 }: UpdateTaskTitleModalProps) => {
+  const task = useFragment(UpdateTaskTitleModalTaskFragment, props.task);
   const [, updateTask] = useMutation(mutation);
   const [lastResult, action, isPending] = useActionState(
     async (_: unknown, formData: FormData) => {

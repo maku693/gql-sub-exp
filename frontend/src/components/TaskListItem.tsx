@@ -8,8 +8,15 @@ import {
 } from "@radix-ui/themes";
 import { useMutation } from "@urql/next";
 
-import { graphql } from "@/gql";
-import { Task } from "@/gql/graphql";
+import { FragmentType, graphql, useFragment } from "@/gql";
+
+export const TaskListItemTaskFragment = graphql(`
+  fragment TaskListItem_task on Task {
+    id
+    title
+    done
+  }
+`);
 
 const mutation = graphql(`
   mutation TaskListItem_updateTask($id: ID!, $done: Boolean!) {
@@ -23,16 +30,17 @@ const mutation = graphql(`
 `);
 
 type TaskListItemProps = {
-  task: Task;
+  task: FragmentType<typeof TaskListItemTaskFragment>;
   onClickEditTitle: () => void;
   onClickDelete: () => void;
 };
 
 export const TaskListItem = ({
-  task,
   onClickEditTitle,
   onClickDelete,
+  ...props
 }: TaskListItemProps) => {
+  const task = useFragment(TaskListItemTaskFragment, props.task);
   const [{ fetching }, updateTask] = useMutation(mutation);
   return (
     <Flex align="center">

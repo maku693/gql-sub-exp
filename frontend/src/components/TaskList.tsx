@@ -8,11 +8,13 @@ import {
 } from "@urql/next";
 import { Fragment, useState, useTransition } from "react";
 
-import { graphql } from "@/gql";
-import { Task } from "@/gql/graphql";
+import { FragmentType, graphql } from "@/gql";
 
 import { TaskListItem } from "./TaskListItem";
-import { UpdateTaskTitleModal } from "./UpdateTaskTitleModal";
+import {
+  UpdateTaskTitleModal,
+  UpdateTaskTitleModalTaskFragment,
+} from "./UpdateTaskTitleModal";
 
 const query = graphql(`
   query TaskList_tasks(
@@ -25,8 +27,8 @@ const query = graphql(`
       edges {
         node {
           id
-          title
-          done
+          ...TaskListItem_task
+          ...UpdateTaskTitleModal_task
         }
       }
       pageInfo {
@@ -49,9 +51,7 @@ const deleteTaskMutation = graphql(`
 const taskCreatedSubscription = graphql(`
   subscription TaskList_taskCreated {
     taskCreated {
-      id
-      title
-      done
+      ...TaskListItem_task
     }
   }
 `);
@@ -59,9 +59,7 @@ const taskCreatedSubscription = graphql(`
 const taskUpdatedSubscription = graphql(`
   subscription TaskList_taskUpdated {
     taskUpdated {
-      id
-      title
-      done
+      ...TaskListItem_task
     }
   }
 `);
@@ -85,7 +83,9 @@ export const TaskList = () => {
     pause: true,
   });
 
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editingTask, setEditingTask] = useState<FragmentType<
+    typeof UpdateTaskTitleModalTaskFragment
+  > | null>(null);
   const [, deleteTask] = useMutation(deleteTaskMutation);
 
   const handleClickRetry = () => {
