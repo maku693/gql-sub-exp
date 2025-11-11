@@ -13,8 +13,6 @@ const mutation = graphql(`
     createTask(input: { title: $title }) {
       task {
         id
-        title
-        done
       }
     }
   }
