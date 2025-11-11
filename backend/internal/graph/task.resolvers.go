@@ -88,19 +88,21 @@ func (r *subscriptionResolver) TaskCreated(ctx context.Context) (<-chan *model.T
 	subChan := r.repositories.TaskPubSubRepository.SubscribeToCreatedTaskID(ctx)
 	go func() {
 		defer close(ch)
-		select {
-		case <-ctx.Done():
-			return
-		case taskID, ok := <-subChan:
-			if !ok {
+		for {
+			select {
+			case <-ctx.Done():
 				return
+			case taskID, ok := <-subChan:
+				if !ok {
+					return
+				}
+				task, err := r.repositories.TaskRepository.GetTaskByID(ctx, taskID)
+				if err != nil {
+					slog.Error("failed to get task by id", slog.Any("err", err), slog.Any("taskID", taskID))
+					return
+				}
+				ch <- model.NewTaskFromEntity(task)
 			}
-			task, err := r.repositories.TaskRepository.GetTaskByID(ctx, taskID)
-			if err != nil {
-				slog.Error("failed to get task by id", slog.Any("err", err), slog.Any("taskID", taskID))
-				return
-			}
-			ch <- model.NewTaskFromEntity(task)
 		}
 	}()
 	return ch, nil
