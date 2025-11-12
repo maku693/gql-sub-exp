@@ -1,20 +1,21 @@
+import { FragmentType, gql, TypedDocumentNode } from "@apollo/client";
+import { useFragment, useMutation } from "@apollo/client/react";
 import { getInputProps, useForm } from "@conform-to/react";
 import { parseWithValibot } from "@conform-to/valibot";
 import { Button, Dialog, Flex, TextField } from "@radix-ui/themes";
-import { useMutation } from "@urql/next";
 import { useActionState } from "react";
 
-import { FragmentType, graphql, useFragment } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
+import { UpdateTaskTitleModal_TaskFragment } from "@/types/__generated__/graphql";
 
-export const UpdateTaskTitleModalTaskFragment = graphql(`
+export const UpdateTaskTitleModalTaskFragment: TypedDocumentNode<UpdateTaskTitleModal_TaskFragment> = gql`
   fragment UpdateTaskTitleModal_task on Task {
     id
     title
   }
-`);
+`;
 
-const mutation = graphql(`
+const mutation = gql`
   mutation UpdateTaskTitleModal_updateTask($id: ID!, $title: String!) {
     updateTask(input: { id: $id, title: $title }) {
       task {
@@ -22,10 +23,10 @@ const mutation = graphql(`
       }
     }
   }
-`);
+`;
 
 type UpdateTaskTitleModalProps = {
-  task: FragmentType<typeof UpdateTaskTitleModalTaskFragment> | null;
+  task: FragmentType<UpdateTaskTitleModal_TaskFragment> | null;
   onFinishUpdate: () => void;
 };
 
@@ -33,8 +34,11 @@ export const UpdateTaskTitleModal = ({
   onFinishUpdate,
   ...props
 }: UpdateTaskTitleModalProps) => {
-  const task = useFragment(UpdateTaskTitleModalTaskFragment, props.task);
-  const [, updateTask] = useMutation(mutation);
+  const { data: task } = useFragment({
+    fragment: UpdateTaskTitleModalTaskFragment,
+    from: props.task,
+  });
+  const [updateTask] = useMutation(mutation);
   const [lastResult, action, isPending] = useActionState(
     async (_: unknown, formData: FormData) => {
       const submission = parseWithValibot(formData, { schema: TaskSchema });
@@ -42,7 +46,9 @@ export const UpdateTaskTitleModal = ({
         return submission.reply();
       }
       if (!task) return;
-      await updateTask({ id: task.id, title: submission.value.title });
+      await updateTask({
+        variables: { id: task.id, title: submission.value.title },
+      });
       onFinishUpdate();
     },
     null
@@ -60,7 +66,7 @@ export const UpdateTaskTitleModal = ({
   };
 
   return (
-    <Dialog.Root open={!!task} onOpenChange={handleDialogOpenChange}>
+    <Dialog.Root open={!!props.task} onOpenChange={handleDialogOpenChange}>
       <Dialog.Content aria-describedby={undefined}>
         <Dialog.Title>Edit Task Title</Dialog.Title>
         <form id={form.id} onSubmit={form.onSubmit} action={action}>

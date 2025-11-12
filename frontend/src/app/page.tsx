@@ -15,7 +15,7 @@ export default function Home() {
       </Flex>
       <Text as="p">
         This is an example todo application using GraphQL Subscription with
-        Next.js, urql, and gqlgen.
+        Next.js, Apollo Client, and gqlgen.
         <br />
         Open the app in multiple browser windows to see real-time updates when
         tasks are created or updated.

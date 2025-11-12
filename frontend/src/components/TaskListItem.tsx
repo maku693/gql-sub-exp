@@ -1,3 +1,5 @@
+import { FragmentType, gql, TypedDocumentNode } from "@apollo/client";
+import { useMutation, useSuspenseFragment } from "@apollo/client/react";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import {
   Checkbox,
@@ -6,19 +8,25 @@ import {
   IconButton,
   Text,
 } from "@radix-ui/themes";
-import { useMutation } from "@urql/next";
 
-import { FragmentType, graphql, useFragment } from "@/gql";
+import {
+  TaskListItem_TaskFragment,
+  TaskListItem_UpdateTaskMutation,
+  TaskListItem_UpdateTaskMutationVariables,
+} from "@/types/__generated__/graphql";
 
-export const TaskListItemTaskFragment = graphql(`
+export const TaskListItemTaskFragment: TypedDocumentNode<TaskListItem_TaskFragment> = gql`
   fragment TaskListItem_task on Task {
     id
     title
     done
   }
-`);
+`;
 
-const mutation = graphql(`
+const mutation: TypedDocumentNode<
+  TaskListItem_UpdateTaskMutation,
+  TaskListItem_UpdateTaskMutationVariables
+> = gql`
   mutation TaskListItem_updateTask($id: ID!, $done: Boolean!) {
     updateTask(input: { id: $id, done: $done }) {
       task {
@@ -27,10 +35,10 @@ const mutation = graphql(`
       }
     }
   }
-`);
+`;
 
 type TaskListItemProps = {
-  task: FragmentType<typeof TaskListItemTaskFragment>;
+  task: FragmentType<TaskListItem_TaskFragment>;
   onClickEditTitle: () => void;
   onClickDelete: () => void;
 };
@@ -40,16 +48,22 @@ export const TaskListItem = ({
   onClickDelete,
   ...props
 }: TaskListItemProps) => {
-  const task = useFragment(TaskListItemTaskFragment, props.task);
-  const [{ fetching }, updateTask] = useMutation(mutation);
+  const { data: task } = useSuspenseFragment({
+    fragment: TaskListItemTaskFragment,
+    from: props.task,
+  });
+  const [updateTask, { loading }] = useMutation(mutation);
+
   return (
     <Flex align="center">
       <Flex align="center" flexGrow="1" gap="2">
         <Checkbox
           checked={task.done}
-          disabled={fetching}
+          disabled={loading}
           onCheckedChange={(checked) => {
-            updateTask({ id: task.id, done: checked === true });
+            updateTask({
+              variables: { id: task.id!, done: checked === true },
+            });
           }}
         />
         <Text>{task.title}</Text>

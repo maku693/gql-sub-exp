@@ -5,12 +5,12 @@ import { Container, Theme } from "@radix-ui/themes";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 
-import { AppUrqlProvider } from "@/components/AppUrqlProvider";
+import { ApolloWrapper } from "@/components/ApolloWrapper";
 
 export const metadata: Metadata = {
   title: "Todo App - GraphQL Subscription Example",
   description:
-    "Example todo application using GraphQL Subscription with Next.js, urql, and gqlgen",
+    "Example todo application using GraphQL Subscription with Next.js, Apollo Client, and gqlgen",
 };
 
 export default function RootLayout({
@@ -21,7 +21,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <AppUrqlProvider>
+        <ApolloWrapper>
           <ThemeProvider attribute="class">
             <Theme>
               <Container size="1" m="2">
@@ -29,7 +29,7 @@ export default function RootLayout({
               </Container>
             </Theme>
           </ThemeProvider>
-        </AppUrqlProvider>
+        </ApolloWrapper>
       </body>
     </html>
   );

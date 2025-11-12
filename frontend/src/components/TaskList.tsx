@@ -1,22 +1,38 @@
 "use client";
-import { Button, Flex, Separator, Text } from "@radix-ui/themes";
+import { gql, TypedDocumentNode } from "@apollo/client";
+import { FragmentType } from "@apollo/client";
 import {
-  CombinedError,
   useMutation,
-  useQuery,
   useSubscription,
-} from "@urql/next";
+  useSuspenseQuery,
+} from "@apollo/client/react";
+import { Button, Flex, Separator, Text } from "@radix-ui/themes";
 import { Fragment, useState, useTransition } from "react";
 
-import { FragmentType, graphql } from "@/gql";
+import {
+  TaskList_DeleteTaskMutation,
+  TaskList_DeleteTaskMutationVariables,
+  TaskList_TaskCreatedSubscription,
+  TaskList_TaskCreatedSubscriptionVariables,
+  TaskList_TaskDeletedSubscription,
+  TaskList_TaskDeletedSubscriptionVariables,
+  TaskList_TasksQuery,
+  TaskList_TasksQueryVariables,
+  TaskList_TaskUpdatedSubscription,
+  TaskList_TaskUpdatedSubscriptionVariables,
+  UpdateTaskTitleModal_TaskFragment,
+} from "@/types/__generated__/graphql";
 
-import { TaskListItem } from "./TaskListItem";
+import { TaskListItem, TaskListItemTaskFragment } from "./TaskListItem";
 import {
   UpdateTaskTitleModal,
   UpdateTaskTitleModalTaskFragment,
 } from "./UpdateTaskTitleModal";
 
-const query = graphql(`
+const query: TypedDocumentNode<
+  TaskList_TasksQuery,
+  TaskList_TasksQueryVariables
+> = gql`
   query TaskList_tasks(
     $first: Int
     $after: String
@@ -38,82 +54,140 @@ const query = graphql(`
       }
     }
   }
-`);
 
-const deleteTaskMutation = graphql(`
+  ${TaskListItemTaskFragment}
+  ${UpdateTaskTitleModalTaskFragment}
+`;
+
+const deleteTaskMutation: TypedDocumentNode<
+  TaskList_DeleteTaskMutation,
+  TaskList_DeleteTaskMutationVariables
+> = gql`
   mutation TaskList_deleteTask($id: ID!) {
     deleteTask(input: { id: $id }) {
       deletedTaskID
     }
   }
-`);
+`;
 
-const taskCreatedSubscription = graphql(`
+const taskCreatedSubscription: TypedDocumentNode<
+  TaskList_TaskCreatedSubscription,
+  TaskList_TaskCreatedSubscriptionVariables
+> = gql`
   subscription TaskList_taskCreated {
     taskCreated {
       ...TaskListItem_task
     }
   }
-`);
+  ${TaskListItemTaskFragment}
+`;
 
-const taskUpdatedSubscription = graphql(`
+const taskUpdatedSubscription: TypedDocumentNode<
+  TaskList_TaskUpdatedSubscription,
+  TaskList_TaskUpdatedSubscriptionVariables
+> = gql`
   subscription TaskList_taskUpdated {
     taskUpdated {
       ...TaskListItem_task
     }
   }
-`);
+  ${TaskListItemTaskFragment}
+`;
 
-const taskDeletedSubscription = graphql(`
+const taskDeletedSubscription: TypedDocumentNode<
+  TaskList_TaskDeletedSubscription,
+  TaskList_TaskDeletedSubscriptionVariables
+> = gql`
   subscription TaskList_taskDeleted {
     taskDeleted
   }
-`);
+`;
 
 export const TaskList = () => {
   const [loading, startTransition] = useTransition();
-  const [afterCursor, setAfterCursor] = useState<string | null>(null);
-  const [{ data, error }, reexecuteQuery] = useQuery({
-    query,
-    variables: { first: 5, after: afterCursor },
+  const { data, error, fetchMore, refetch } = useSuspenseQuery(query, {
+    variables: { first: 5 },
   });
-  const [, executeFetchNewTasksQuery] = useQuery({
-    query,
-    variables: { last: 5, before: data?.tasks.pageInfo.startCursor ?? null },
-    pause: true,
-  });
+  const startCursor = data?.tasks?.pageInfo?.startCursor ?? null;
+  const endCursor = data?.tasks?.pageInfo?.endCursor ?? null;
+  const hasNextPage = data?.tasks?.pageInfo?.hasNextPage ?? false;
 
-  const [editingTask, setEditingTask] = useState<FragmentType<
-    typeof UpdateTaskTitleModalTaskFragment
-  > | null>(null);
-  const [, deleteTask] = useMutation(deleteTaskMutation);
+  const [editingTask, setEditingTask] =
+    useState<FragmentType<UpdateTaskTitleModal_TaskFragment> | null>(null);
+  const [deleteTask] = useMutation(deleteTaskMutation, {
+    update(cache, { data }) {
+      if (!data) return;
+      const id = cache.identify({
+        __typename: "Task",
+        id: data.deleteTask.deletedTaskID,
+      });
+      startTransition(() => {
+        cache.evict({ id });
+      });
+    },
+  });
 
   const handleClickRetry = () => {
-    reexecuteQuery();
+    startTransition(async () => {
+      await refetch();
+    });
   };
   const handleClickLoadMore = () => {
-    const endCursor = data?.tasks.pageInfo.endCursor;
     if (!endCursor) return;
-    startTransition(() => {
-      setAfterCursor(endCursor);
+    startTransition(async () => {
+      await fetchMore({
+        variables: {
+          first: 5,
+          after: endCursor,
+        },
+      });
     });
   };
   const handleClickLoadNewTasks = () => {
-    executeFetchNewTasksQuery({
-      requestPolicy: "network-only",
+    if (!startCursor) return;
+    startTransition(async () => {
+      await fetchMore({
+        variables: {
+          first: null,
+          after: null,
+          last: 5,
+          before: startCursor,
+        },
+      });
     });
   };
   const handleFinishUpdate = () => {
     setEditingTask(null);
   };
 
-  useSubscription({ query: taskCreatedSubscription }, () => {
-    executeFetchNewTasksQuery({
-      requestPolicy: "network-only",
-    });
+  useSubscription(taskCreatedSubscription, {
+    onData: () => {
+      if (!startCursor) return;
+      startTransition(async () => {
+        await fetchMore({
+          variables: {
+            first: null,
+            after: null,
+            last: 5,
+            before: startCursor,
+          },
+        });
+      });
+    },
   });
-  useSubscription({ query: taskUpdatedSubscription });
-  useSubscription({ query: taskDeletedSubscription });
+  useSubscription(taskUpdatedSubscription);
+  useSubscription(taskDeletedSubscription, {
+    onData: ({ data: { data }, client }) => {
+      if (!data) return;
+      const id = client.cache.identify({
+        __typename: "Task",
+        id: data.taskDeleted,
+      });
+      startTransition(() => {
+        client.cache.evict({ id });
+      });
+    },
+  });
 
   return (
     <>
@@ -125,7 +199,7 @@ export const TaskList = () => {
         >
           Load New Tasks
         </Button>
-        {data?.tasks.edges?.map((edge) => {
+        {data?.tasks?.edges?.map((edge) => {
           const node = edge?.node;
           if (!node) return null;
 
@@ -133,7 +207,11 @@ export const TaskList = () => {
             setEditingTask(node);
           };
           const handleClickDelete = () => {
-            deleteTask({ id: node.id });
+            startTransition(async () => {
+              await deleteTask({
+                variables: { id: node.id },
+              });
+            });
           };
           return (
             <Fragment key={node.id}>
@@ -149,7 +227,7 @@ export const TaskList = () => {
         {error && (
           <ErrorRetryListItem error={error} onClick={handleClickRetry} />
         )}
-        {data?.tasks.pageInfo.hasNextPage && (
+        {hasNextPage && (
           <Button
             variant="outline"
             onClick={handleClickLoadMore}
@@ -168,7 +246,7 @@ export const TaskList = () => {
 };
 
 type ErrorRetryListItemProps = {
-  error: CombinedError;
+  error: Error;
   onClick: () => void;
 };
 

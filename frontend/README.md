@@ -1,6 +1,6 @@
 # Frontend
 
-This directory contains the frontend code of the todo app. It is built with Next.js (App Router) and urql, and uses pnpm for dependency management.
+This directory contains the frontend code of the todo app. It is built with Next.js (App Router) and Apollo Client, and uses pnpm for dependency management.
 
 ## Development commands
 

@@ -1,14 +1,21 @@
 "use client";
+import { gql, TypedDocumentNode } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { getInputProps, useForm } from "@conform-to/react";
 import { parseWithValibot } from "@conform-to/valibot";
 import { Box, Button, Flex, TextField } from "@radix-ui/themes";
-import { useMutation } from "@urql/next";
 import { useActionState } from "react";
 
-import { graphql } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
+import {
+  CreateTaskForm_CreateTaskMutation,
+  CreateTaskForm_CreateTaskMutationVariables,
+} from "@/types/__generated__/graphql";
 
-const mutation = graphql(`
+const mutation: TypedDocumentNode<
+  CreateTaskForm_CreateTaskMutation,
+  CreateTaskForm_CreateTaskMutationVariables
+> = gql`
   mutation CreateTaskForm_createTask($title: String!) {
     createTask(input: { title: $title }) {
       task {
@@ -16,17 +23,19 @@ const mutation = graphql(`
       }
     }
   }
-`);
+`;
 
 export const CreateTaskForm = () => {
-  const [{ fetching }, createTask] = useMutation(mutation);
-  const [lastResult, action] = useActionState(
+  const [createTask] = useMutation(mutation);
+  const [lastResult, action, isPending] = useActionState(
     (_: unknown, formData: FormData) => {
       const submission = parseWithValibot(formData, { schema: TaskSchema });
       if (submission.status !== "success") {
         return submission.reply();
       }
-      createTask({ title: submission.value.title });
+      createTask({
+        variables: { title: submission.value.title },
+      });
     },
     null
   );
@@ -42,7 +51,7 @@ export const CreateTaskForm = () => {
             })}
           />
         </Box>
-        <Button type="submit" disabled={fetching}>
+        <Button type="submit" disabled={isPending}>
           Create Task
         </Button>
       </Flex>
