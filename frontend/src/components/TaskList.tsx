@@ -87,19 +87,6 @@ export const TaskList = () => {
       });
     });
   };
-  const handleClickLoadNewTasks = () => {
-    if (!startCursor) return;
-    startTransition(async () => {
-      await fetchMore({
-        variables: {
-          first: null,
-          after: null,
-          last: 5,
-          before: startCursor,
-        },
-      });
-    });
-  };
   const handleFinishUpdate = () => {
     setEditingTask(null);
   };
@@ -136,13 +123,6 @@ export const TaskList = () => {
   return (
     <>
       <Flex direction="column" gap="2">
-        <Button
-          variant="outline"
-          onClick={handleClickLoadNewTasks}
-          loading={loading}
-        >
-          Load New Tasks
-        </Button>
         {data?.tasks?.edges?.map((edge) => {
           const node = edge?.node;
           if (!node) return null;
