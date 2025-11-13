@@ -1,21 +1,21 @@
-import { FragmentType, gql, TypedDocumentNode } from "@apollo/client";
-import { useFragment, useMutation } from "@apollo/client/react";
+import { FragmentType } from "@apollo/client";
+import { useMutation, useSuspenseFragment } from "@apollo/client/react";
 import { getInputProps, useForm } from "@conform-to/react";
 import { parseWithValibot } from "@conform-to/valibot";
 import { Button, Dialog, Flex, TextField } from "@radix-ui/themes";
 import { useActionState } from "react";
 
+import { DocumentType, graphql } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
-import { UpdateTaskTitleModal_TaskFragment } from "@/types/__generated__/graphql";
 
-export const UpdateTaskTitleModalTaskFragment: TypedDocumentNode<UpdateTaskTitleModal_TaskFragment> = gql`
+export const UpdateTaskTitleModalTaskFragment = graphql(`
   fragment UpdateTaskTitleModal_task on Task {
     id
     title
   }
-`;
+`);
 
-const mutation = gql`
+const mutation = graphql(`
   mutation UpdateTaskTitleModal_updateTask($id: ID!, $title: String!) {
     updateTask(input: { id: $id, title: $title }) {
       task {
@@ -23,10 +23,12 @@ const mutation = gql`
       }
     }
   }
-`;
+`);
 
 type UpdateTaskTitleModalProps = {
-  task: FragmentType<UpdateTaskTitleModal_TaskFragment> | null;
+  task: FragmentType<
+    DocumentType<typeof UpdateTaskTitleModalTaskFragment>
+  > | null;
   onFinishUpdate: () => void;
 };
 
@@ -34,7 +36,7 @@ export const UpdateTaskTitleModal = ({
   onFinishUpdate,
   ...props
 }: UpdateTaskTitleModalProps) => {
-  const { data: task } = useFragment({
+  const { data: task } = useSuspenseFragment({
     fragment: UpdateTaskTitleModalTaskFragment,
     from: props.task,
   });

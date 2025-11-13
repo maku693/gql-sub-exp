@@ -1,5 +1,4 @@
 "use client";
-import { gql, TypedDocumentNode } from "@apollo/client";
 import { FragmentType } from "@apollo/client";
 import {
   useMutation,
@@ -9,30 +8,15 @@ import {
 import { Button, Flex, Separator, Text } from "@radix-ui/themes";
 import { Fragment, useState, useTransition } from "react";
 
-import {
-  TaskList_DeleteTaskMutation,
-  TaskList_DeleteTaskMutationVariables,
-  TaskList_TaskCreatedSubscription,
-  TaskList_TaskCreatedSubscriptionVariables,
-  TaskList_TaskDeletedSubscription,
-  TaskList_TaskDeletedSubscriptionVariables,
-  TaskList_TasksQuery,
-  TaskList_TasksQueryVariables,
-  TaskList_TaskUpdatedSubscription,
-  TaskList_TaskUpdatedSubscriptionVariables,
-  UpdateTaskTitleModal_TaskFragment,
-} from "@/types/__generated__/graphql";
+import { DocumentType, graphql } from "@/gql";
 
-import { TaskListItem, TaskListItemTaskFragment } from "./TaskListItem";
+import { TaskListItem } from "./TaskListItem";
 import {
   UpdateTaskTitleModal,
   UpdateTaskTitleModalTaskFragment,
 } from "./UpdateTaskTitleModal";
 
-const query: TypedDocumentNode<
-  TaskList_TasksQuery,
-  TaskList_TasksQueryVariables
-> = gql`
+const query = graphql(`
   query TaskList_tasks(
     $first: Int
     $after: String
@@ -54,54 +38,37 @@ const query: TypedDocumentNode<
       }
     }
   }
+`);
 
-  ${TaskListItemTaskFragment}
-  ${UpdateTaskTitleModalTaskFragment}
-`;
-
-const deleteTaskMutation: TypedDocumentNode<
-  TaskList_DeleteTaskMutation,
-  TaskList_DeleteTaskMutationVariables
-> = gql`
+const deleteTaskMutation = graphql(`
   mutation TaskList_deleteTask($id: ID!) {
     deleteTask(input: { id: $id }) {
       deletedTaskID
     }
   }
-`;
+`);
 
-const taskCreatedSubscription: TypedDocumentNode<
-  TaskList_TaskCreatedSubscription,
-  TaskList_TaskCreatedSubscriptionVariables
-> = gql`
+const taskCreatedSubscription = graphql(`
   subscription TaskList_taskCreated {
     taskCreated {
       ...TaskListItem_task
     }
   }
-  ${TaskListItemTaskFragment}
-`;
+`);
 
-const taskUpdatedSubscription: TypedDocumentNode<
-  TaskList_TaskUpdatedSubscription,
-  TaskList_TaskUpdatedSubscriptionVariables
-> = gql`
+const taskUpdatedSubscription = graphql(`
   subscription TaskList_taskUpdated {
     taskUpdated {
       ...TaskListItem_task
     }
   }
-  ${TaskListItemTaskFragment}
-`;
+`);
 
-const taskDeletedSubscription: TypedDocumentNode<
-  TaskList_TaskDeletedSubscription,
-  TaskList_TaskDeletedSubscriptionVariables
-> = gql`
+const taskDeletedSubscription = graphql(`
   subscription TaskList_taskDeleted {
     taskDeleted
   }
-`;
+`);
 
 export const TaskList = () => {
   const [loading, startTransition] = useTransition();
@@ -112,8 +79,9 @@ export const TaskList = () => {
   const endCursor = data?.tasks?.pageInfo?.endCursor ?? null;
   const hasNextPage = data?.tasks?.pageInfo?.hasNextPage ?? false;
 
-  const [editingTask, setEditingTask] =
-    useState<FragmentType<UpdateTaskTitleModal_TaskFragment> | null>(null);
+  const [editingTask, setEditingTask] = useState<FragmentType<
+    DocumentType<typeof UpdateTaskTitleModalTaskFragment>
+  > | null>(null);
   const [deleteTask] = useMutation(deleteTaskMutation, {
     update(cache, { data }) {
       if (!data) return;

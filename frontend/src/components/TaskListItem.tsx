@@ -1,4 +1,4 @@
-import { FragmentType, gql, TypedDocumentNode } from "@apollo/client";
+import { FragmentType } from "@apollo/client";
 import { useMutation, useSuspenseFragment } from "@apollo/client/react";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import {
@@ -9,24 +9,17 @@ import {
   Text,
 } from "@radix-ui/themes";
 
-import {
-  TaskListItem_TaskFragment,
-  TaskListItem_UpdateTaskMutation,
-  TaskListItem_UpdateTaskMutationVariables,
-} from "@/types/__generated__/graphql";
+import { DocumentType, graphql } from "@/gql";
 
-export const TaskListItemTaskFragment: TypedDocumentNode<TaskListItem_TaskFragment> = gql`
+export const TaskListItemTaskFragment = graphql(`
   fragment TaskListItem_task on Task {
     id
     title
     done
   }
-`;
+`);
 
-const mutation: TypedDocumentNode<
-  TaskListItem_UpdateTaskMutation,
-  TaskListItem_UpdateTaskMutationVariables
-> = gql`
+const mutation = graphql(`
   mutation TaskListItem_updateTask($id: ID!, $done: Boolean!) {
     updateTask(input: { id: $id, done: $done }) {
       task {
@@ -35,10 +28,10 @@ const mutation: TypedDocumentNode<
       }
     }
   }
-`;
+`);
 
 type TaskListItemProps = {
-  task: FragmentType<TaskListItem_TaskFragment>;
+  task: FragmentType<DocumentType<typeof TaskListItemTaskFragment>>;
   onClickEditTitle: () => void;
   onClickDelete: () => void;
 };

@@ -1,21 +1,14 @@
 "use client";
-import { gql, TypedDocumentNode } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 import { getInputProps, useForm } from "@conform-to/react";
 import { parseWithValibot } from "@conform-to/valibot";
 import { Box, Button, Flex, TextField } from "@radix-ui/themes";
 import { useActionState } from "react";
 
+import { graphql } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
-import {
-  CreateTaskForm_CreateTaskMutation,
-  CreateTaskForm_CreateTaskMutationVariables,
-} from "@/types/__generated__/graphql";
 
-const mutation: TypedDocumentNode<
-  CreateTaskForm_CreateTaskMutation,
-  CreateTaskForm_CreateTaskMutationVariables
-> = gql`
+const mutation = graphql(`
   mutation CreateTaskForm_createTask($title: String!) {
     createTask(input: { title: $title }) {
       task {
@@ -23,7 +16,7 @@ const mutation: TypedDocumentNode<
       }
     }
   }
-`;
+`);
 
 export const CreateTaskForm = () => {
   const [createTask] = useMutation(mutation);
