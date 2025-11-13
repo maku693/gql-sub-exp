@@ -8,6 +8,7 @@ import {
   IconButton,
   Text,
 } from "@radix-ui/themes";
+import { useTransition } from "react";
 
 import { DocumentType, graphql } from "@/gql";
 
@@ -19,7 +20,7 @@ export const TaskListItemTaskFragment = graphql(`
   }
 `);
 
-const mutation = graphql(`
+const updateTaskMutation = graphql(`
   mutation TaskListItem_UpdateTask($id: ID!, $done: Boolean!) {
     updateTask(input: { id: $id, done: $done }) {
       task {
@@ -30,22 +31,54 @@ const mutation = graphql(`
   }
 `);
 
+const deleteTaskMutation = graphql(`
+  mutation TaskList_DeleteTask($id: ID!) {
+    deleteTask(input: { id: $id }) {
+      deletedTaskID
+    }
+  }
+`);
+
 type TaskListItemProps = {
   task: FragmentType<DocumentType<typeof TaskListItemTaskFragment>>;
   onClickEditTitle: () => void;
-  onClickDelete: () => void;
 };
 
 export const TaskListItem = ({
   onClickEditTitle,
-  onClickDelete,
   ...props
 }: TaskListItemProps) => {
+  const [loading, startTransition] = useTransition();
   const { data: task } = useSuspenseFragment({
     fragment: TaskListItemTaskFragment,
     from: props.task,
   });
-  const [updateTask, { loading }] = useMutation(mutation);
+  const [updateTask] = useMutation(updateTaskMutation);
+  const [deleteTask] = useMutation(deleteTaskMutation, {
+    update(cache, { data }) {
+      if (!data) return;
+      const id = cache.identify({
+        __typename: "Task",
+        id: data.deleteTask.deletedTaskID,
+      });
+      cache.evict({ id });
+    },
+  });
+
+  const handleCheckedChange = (checked: boolean) => {
+    startTransition(async () => {
+      await updateTask({
+        variables: { id: task.id!, done: checked === true },
+      });
+    });
+  };
+  const handleClickDelete = () => {
+    startTransition(async () => {
+      await deleteTask({
+        variables: { id: task.id },
+      });
+    });
+  };
 
   return (
     <Flex align="center">
@@ -53,11 +86,7 @@ export const TaskListItem = ({
         <Checkbox
           checked={task.done}
           disabled={loading}
-          onCheckedChange={(checked) => {
-            updateTask({
-              variables: { id: task.id!, done: checked === true },
-            });
-          }}
+          onCheckedChange={handleCheckedChange}
         />
         <Text>{task.title}</Text>
       </Flex>
@@ -71,7 +100,7 @@ export const TaskListItem = ({
           <DropdownMenu.Item onClick={onClickEditTitle}>
             Edit Title
           </DropdownMenu.Item>
-          <DropdownMenu.Item color="red" onClick={onClickDelete}>
+          <DropdownMenu.Item color="red" onClick={handleClickDelete}>
             Delete
           </DropdownMenu.Item>
         </DropdownMenu.Content>

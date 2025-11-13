@@ -1,10 +1,6 @@
 "use client";
 import { FragmentType } from "@apollo/client";
-import {
-  useMutation,
-  useSubscription,
-  useSuspenseQuery,
-} from "@apollo/client/react";
+import { useSubscription, useSuspenseQuery } from "@apollo/client/react";
 import { Button, Flex, Separator, Text } from "@radix-ui/themes";
 import { Fragment, useState, useTransition } from "react";
 
@@ -36,14 +32,6 @@ const query = graphql(`
         endCursor
         hasNextPage
       }
-    }
-  }
-`);
-
-const deleteTaskMutation = graphql(`
-  mutation TaskList_DeleteTask($id: ID!) {
-    deleteTask(input: { id: $id }) {
-      deletedTaskID
     }
   }
 `);
@@ -82,18 +70,6 @@ export const TaskList = () => {
   const [editingTask, setEditingTask] = useState<FragmentType<
     DocumentType<typeof UpdateTaskTitleModalTaskFragment>
   > | null>(null);
-  const [deleteTask] = useMutation(deleteTaskMutation, {
-    update(cache, { data }) {
-      if (!data) return;
-      const id = cache.identify({
-        __typename: "Task",
-        id: data.deleteTask.deletedTaskID,
-      });
-      startTransition(() => {
-        cache.evict({ id });
-      });
-    },
-  });
 
   const handleClickRetry = () => {
     startTransition(async () => {
@@ -174,19 +150,11 @@ export const TaskList = () => {
           const handleClickEditTitle = () => {
             setEditingTask(node);
           };
-          const handleClickDelete = () => {
-            startTransition(async () => {
-              await deleteTask({
-                variables: { id: node.id },
-              });
-            });
-          };
           return (
             <Fragment key={node.id}>
               <TaskListItem
                 task={node}
                 onClickEditTitle={handleClickEditTitle}
-                onClickDelete={handleClickDelete}
               />
               <Separator size="4" />
             </Fragment>
