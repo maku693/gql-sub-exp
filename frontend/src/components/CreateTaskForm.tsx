@@ -9,7 +9,7 @@ import { graphql } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
 
 const mutation = graphql(`
-  mutation CreateTaskForm_createTask($title: String!) {
+  mutation CreateTaskForm_CreateTask($title: String!) {
     createTask(input: { title: $title }) {
       task {
         id

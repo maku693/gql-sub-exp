@@ -12,7 +12,7 @@ import {
 import { DocumentType, graphql } from "@/gql";
 
 export const TaskListItemTaskFragment = graphql(`
-  fragment TaskListItem_task on Task {
+  fragment TaskListItem_Task on Task {
     id
     title
     done
@@ -20,7 +20,7 @@ export const TaskListItemTaskFragment = graphql(`
 `);
 
 const mutation = graphql(`
-  mutation TaskListItem_updateTask($id: ID!, $done: Boolean!) {
+  mutation TaskListItem_UpdateTask($id: ID!, $done: Boolean!) {
     updateTask(input: { id: $id, done: $done }) {
       task {
         id

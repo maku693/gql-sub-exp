@@ -16,8 +16,6 @@ const config: CodegenConfig = {
         fragmentMasking: false,
       },
       config: {
-        // Keep the naming as-is to match Apollo Client's generated types
-        namingConvention: "keep",
         avoidOptionals: {
           // Use `null` for nullable fields instead of optionals
           field: true,

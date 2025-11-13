@@ -17,7 +17,7 @@ import {
 } from "./UpdateTaskTitleModal";
 
 const query = graphql(`
-  query TaskList_tasks(
+  query TaskList_Tasks(
     $first: Int
     $after: String
     $last: Int
@@ -27,8 +27,8 @@ const query = graphql(`
       edges {
         node {
           id
-          ...TaskListItem_task
-          ...UpdateTaskTitleModal_task
+          ...TaskListItem_Task
+          ...UpdateTaskTitleModal_Task
         }
       }
       pageInfo {
@@ -41,7 +41,7 @@ const query = graphql(`
 `);
 
 const deleteTaskMutation = graphql(`
-  mutation TaskList_deleteTask($id: ID!) {
+  mutation TaskList_DeleteTask($id: ID!) {
     deleteTask(input: { id: $id }) {
       deletedTaskID
     }
@@ -49,23 +49,23 @@ const deleteTaskMutation = graphql(`
 `);
 
 const taskCreatedSubscription = graphql(`
-  subscription TaskList_taskCreated {
+  subscription TaskList_TaskCreated {
     taskCreated {
-      ...TaskListItem_task
+      ...TaskListItem_Task
     }
   }
 `);
 
 const taskUpdatedSubscription = graphql(`
-  subscription TaskList_taskUpdated {
+  subscription TaskList_TaskUpdated {
     taskUpdated {
-      ...TaskListItem_task
+      ...TaskListItem_Task
     }
   }
 `);
 
 const taskDeletedSubscription = graphql(`
-  subscription TaskList_taskDeleted {
+  subscription TaskList_TaskDeleted {
     taskDeleted
   }
 `);

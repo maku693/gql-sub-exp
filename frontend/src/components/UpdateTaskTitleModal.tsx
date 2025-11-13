@@ -9,17 +9,17 @@ import { DocumentType, graphql } from "@/gql";
 import { TaskSchema } from "@/lib/schema";
 
 export const UpdateTaskTitleModalTaskFragment = graphql(`
-  fragment UpdateTaskTitleModal_task on Task {
+  fragment UpdateTaskTitleModal_Task on Task {
     id
     title
   }
 `);
 
 const mutation = graphql(`
-  mutation UpdateTaskTitleModal_updateTask($id: ID!, $title: String!) {
+  mutation UpdateTaskTitleModal_UpdateTask($id: ID!, $title: String!) {
     updateTask(input: { id: $id, title: $title }) {
       task {
-        ...UpdateTaskTitleModal_task
+        ...UpdateTaskTitleModal_Task
       }
     }
   }
